@@ -1,0 +1,46 @@
+"""Measures the time of the Rust, NumPy and pure Python versions."""
+
+import argparse
+import time
+import mandel_rs
+import mandel_np
+import mandel_py
+
+
+def best_time(func, func_args, repeats):
+    """Runs func(*func_args) `repeats` times and returns the shortest time in seconds."""
+    times = []
+    for _ in range(repeats):
+        start = time.perf_counter()
+        func(*func_args)
+        times.append(time.perf_counter() - start)
+    return min(times)
+
+
+parser = argparse.ArgumentParser(
+    description="Measure the time of the Rust, NumPy and pure Python versions.",
+    formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+)
+parser.add_argument("--n-cols", type=int, default=800, help="image width in pixels")
+parser.add_argument("--max-iter", type=int, default=100,
+                    help="steps before a point counts as inside the set")
+parser.add_argument("--repeats", type=int, default=5,
+                    help="runs for Rust and NumPy; the shortest time counts")
+args = parser.parse_args()
+
+# the whole set, as in draw.py
+X_MIN, X_MAX = -2.0, 0.5
+Y_MIN, Y_MAX = -1.2, 1.2
+n_rows = round(args.n_cols * (Y_MAX - Y_MIN) / (X_MAX - X_MIN))
+image_args = (args.n_cols, n_rows, X_MIN, X_MAX, Y_MIN, Y_MAX, args.max_iter)
+
+print(f"image: {args.n_cols} x {n_rows} pixels, max_iter = {args.max_iter}")
+t_rust = best_time(mandel_rs.image_counts, image_args, args.repeats)
+t_numpy = best_time(mandel_np.image_counts, image_args, args.repeats)
+# pure Python is slow, so it runs only once
+t_python = best_time(mandel_py.image_counts, image_args, 1)
+
+print()
+print(f"{'version':<12}{'time (s)':>10}{'vs Python':>12}")
+for name, t in [("pure Python", t_python), ("NumPy", t_numpy), ("Rust", t_rust)]:
+    print(f"{name:<12}{t:>10.3f}{t_python / t:>11.1f}x")
