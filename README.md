@@ -99,6 +99,7 @@ The image has n_rows rows and covers the plane from `y_min` (bottom) to `y_max` 
 - `scripts/draw.py`: computes the escape counts for an 800 × 768 image and saves it as `output/mandelbrot.png`.
 - `scripts/draw.py`: computes the escape counts and saves the image as PNG. See "Run" for the options.
 - `scripts/mandel_py.py`: the same computation in pure Python, for the speed comparison. Run it directly to check that it gives the same counts as the Rust module.
+- `scripts/mandel_np.py`: the same computation with NumPy, for the speed comparison. Each step works on all pixels at once. Run it directly to check that it gives the same counts as the Rust module.
 
 ## Project layout
 
@@ -110,6 +111,7 @@ src/lib.rs           Rust code of the Python module mandel_rs
 scripts/draw.py      draws the image as PNG (see "Run")
 scripts/*_demo.py    small demos of the functions in mandel_rs
 scripts/mandel_py.py pure Python version of the computation
+scripts/mandel_np.py NumPy version of the computation
 docs/                images for this README
 ```
 
