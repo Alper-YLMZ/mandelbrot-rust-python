@@ -8,7 +8,7 @@ The first version works: Rust computes the escape counts, and Python draws the i
 
 ## Requirements
 
-Tested on Ubuntu 26 with Python 3.14.
+Tested on Ubuntu 26 with Python 3.14.4 and Rust 1.100.1.
 
 ```bash
 sudo apt install -y build-essential curl git python3 python3-venv
@@ -60,6 +60,23 @@ Example: a zoom into "seahorse valley".
 ```bash
 python scripts/draw.py --x-min -0.8 --x-max -0.7 --y-min 0.05 --y-max 0.15 --max-iter 500 --output output/seahorse.png
 ```
+
+## Speed results
+
+Measured with `python scripts/benchmark.py`:
+
+- Image: 800 × 768 pixels, max_iter = 100
+- CPU: AMD Ryzen 7 260
+- Ubuntu 26, Python 3.14.4, Rust 1.100.1
+- Rust and NumPy: shortest of 5 runs. Pure Python: one run.
+
+| version     | time (s) | vs pure Python |
+|-------------|----------|----------------|
+| pure Python | 1.416    | 1.0x           |
+| NumPy       | 0.565    | 2.5x           |
+| Rust        | 0.038    | 36.9x          |
+
+The times change a little from run to run, and more on other computers or on battery. The NumPy version is slower than it could be: in each step it creates about ten temporary arrays as large as the image, and writing them to memory and reading them back takes most of its time. The Rust time includes building the Python lists for the result.
 
 ## How it works
 
