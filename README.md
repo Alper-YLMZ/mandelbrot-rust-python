@@ -2,7 +2,7 @@
 
 Draws the Mandelbrot set. Rust computes how many steps each pixel needs to escape, and Python turns these numbers into an image. The Rust code is a Python module, built with [PyO3](https://pyo3.rs) and [maturin](https://www.maturin.rs).
 
-Work in progress. The module computes the escape counts for the whole image; the drawing script comes next.
+Work in progress. The module computes the escape counts, and `scripts/draw.py` saves them as a PNG image.
 
 ## Requirements
 
@@ -21,7 +21,7 @@ git clone https://github.com/nimodb/mandelbrot-rust-python.git
 cd mandelbrot-rust-python
 python3 -m venv .venv
 source .venv/bin/activate
-pip install maturin
+pip install maturin numpy matplotlib
 maturin develop --release
 ```
 
@@ -68,6 +68,7 @@ The image has n_rows rows and covers the plane from `y_min` (bottom) to `y_max` 
 - `scripts/escape_demo.py`: prints the escape count for five points, with `max_iter = 100`.
 - `scripts/row_demo.py`: prints the escape counts for three short rows, and the Mandelbrot set as text in the terminal.
 - `scripts/image_demo.py`: prints the counts for a 4 × 3 image, and the Mandelbrot set as text, using `image_counts`.
+- `scripts/draw.py`: computes the escape counts for an 800 × 768 image and saves it as `output/mandelbrot.png`.
 
 ## License
 
