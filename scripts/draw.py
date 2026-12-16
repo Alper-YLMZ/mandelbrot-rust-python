@@ -23,5 +23,7 @@ OUTPUT.parent.mkdir(exist_ok=True)
 inside = image == MAX_ITER
 colored = np.ma.masked_where(inside, np.log(image))
 cmap = matplotlib.colormaps["magma"].with_extremes(bad="black")
-plt.imsave(OUTPUT, colored, cmap=cmap)
+# vmin=-1.0: the color scale starts below log(1) = 0, so count 1 is dark
+# purple and not black (black is only for points inside the set)
+plt.imsave(OUTPUT, colored, cmap=cmap, vmin=-1.0)
 print("saved", OUTPUT)
