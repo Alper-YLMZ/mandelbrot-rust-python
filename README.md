@@ -52,6 +52,8 @@ Each row of the image covers the plane from `x_min` to `x_max`. One pixel is `dx
 
 The image has n_rows rows and covers the plane from `y_min` (bottom) to `y_max` (top). One row is `dy = (y_max - y_min) / n_rows` high. Row number row (0 is the top row) uses the height of its middle: `cy = y_max - (row + 0.5) · dy`.
 
+`scripts/draw.py` colors the image with the matplotlib colormap "magma". Points inside the set are black. For the other points the color comes from `log(escape count)`: most points escape after only a few steps, and the `log` spreads these small counts over a larger part of the `colormap`.
+
 ## Python functions
 
 `mandel_rs.step(zx, zy, cx, cy)`: one step of the rule. Returns the new z as a tuple `(zx, zy)`.
