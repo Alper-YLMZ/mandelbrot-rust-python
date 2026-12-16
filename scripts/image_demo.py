@@ -14,5 +14,5 @@ for row in small:
 
 rows = mandel_rs.image_counts(N_COLS, N_ROWS, X_MIN, X_MAX, Y_MIN, Y_MAX, MAX_ITER)
 for row in rows:
-    line = "".join("+" if n == MAX_ITER else "." for n in r)
+    line = "".join("+" if n == MAX_ITER else "." for n in row)
     print(line)
