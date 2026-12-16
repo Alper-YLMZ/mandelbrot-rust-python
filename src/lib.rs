@@ -31,4 +31,20 @@ mod mandel_rs {
         }
         n
     }
+
+    /// Escape counts for one row of pixels at height cy.
+    /// The row covers x_min..x_max and has `n_cols` pixels.
+    /// Returns one count per pixel, from left to right.
+    #[pyfunction]
+    fn row_counts(n_cols: usize, x_min: f64, x_max: f64, cy: f64, max_iter: u32) -> Vec<u32> {
+        // width of one pixel on the plane
+        let dx = (x_max - x_min) / n_cols as f64;
+        let mut counts = Vec::with_capacity(n_cols);
+        for col in 0..n_cols {
+            // + 0.5: the middle of each pixel
+            let cx = x_min + ((col as f64 + 0.5) * dx);
+            counts.push(escape_count(cx, cy, max_iter));
+        }
+        counts
+    }
 }
