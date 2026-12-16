@@ -47,4 +47,28 @@ mod mandel_rs {
         }
         counts
     }
+
+    /// Escape counts for the whole image: n_rows rows of n_cols pixels.
+    /// The image covers x_min..x_max (left to right) and y_min..y_max (bottom to top).
+    /// Returns a list of rows, top row first. Each row is a list of counts.
+    #[pyfunction]
+    fn image_counts(
+        n_cols: usize,
+        n_rows: usize,
+        x_min: f64,
+        x_max: f64,
+        y_min: f64,
+        y_max: f64,
+        max_iter: u32,
+    ) -> Vec<Vec<u32>> {
+        // height of one row on the plane
+        let dy = (y_max - y_min) / n_rows as f64;
+        let mut rows = Vec::with_capacity(n_rows);
+        for row in 0..n_rows {
+            // start at the top (y_max) and go down; + 0.5 = middle of the row
+            let cy = y_max - (row as f64 + 0.5) * dy;
+            rows.push(row_counts(n_cols, x_min, x_max, cy, max_iter));
+        }
+        rows
+    }
 }

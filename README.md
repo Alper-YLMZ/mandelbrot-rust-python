@@ -2,7 +2,7 @@
 
 Draws the Mandelbrot set. Rust computes how many steps each pixel needs to escape, and Python turns these numbers into an image. The Rust code is a Python module, built with [PyO3](https://pyo3.rs) and [maturin](https://www.maturin.rs).
 
-Work in progress: So far the module computes the escape counts for one row of pixels.
+Work in progress. The module computes the escape counts for the whole image; the drawing script comes next.
 
 ## Requirements
 
@@ -50,6 +50,8 @@ The program counts the steps until `z` gets larger that `2`. This number is the 
 
 Each row of the image covers the plane from `x_min` to `x_max`. One pixel is `dx = (x_max - x_min) / n_cols` wide, and the pixel number `col` uses the point in its middle: `cx = x_min + (col + 0.5) · dx`. All pixels in a row have the same `cy`.
 
+The image has n_rows rows and covers the plane from `y_min` (bottom) to `y_max` (top). One row is `dy = (y_max - y_min) / n_rows` high. Row number row (0 is the top row) uses the height of its middle: `cy = y_max - (row + 0.5) · dy`.
+
 ## Python functions
 
 `mandel_rs.step(zx, zy, cx, cy)`: one step of the rule. Returns the new z as a tuple `(zx, zy)`.
@@ -58,11 +60,14 @@ Each row of the image covers the plane from `x_min` to `x_max`. One pixel is `dx
 
 `mandel_rs.row_counts(n_cols, x_min, x_max, cy, max_iter)`: the escape counts for one row of `n_cols` pixels, from left to right, as a list.
 
+`mandel_rs.image_counts(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the escape counts for the whole image, as a list of `n_rows` rows (top row first). Each row is a list of `n_cols` counts.
+
 ## Scripts
 
 - `scripts/step_demo.py`: prints the first four steps of the rule for `c = 1` and `c = i`.
 - `scripts/escape_demo.py`: prints the escape count for five points, with `max_iter = 100`.
 - `scripts/row_demo.py`: prints the escape counts for three short rows, and the Mandelbrot set as text in the terminal.
+- `scripts/image_demo.py`: prints the counts for a 4 × 3 image, and the Mandelbrot set as text, using `image_counts`.
 
 ## License
 
