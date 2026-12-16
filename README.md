@@ -1,8 +1,10 @@
 # mandelbrot-rust-python
 
+![The Mandelbrot set, drawn with the default settings](docs/mandelbrot.png)
+
 Draws the Mandelbrot set. Rust computes how many steps each pixel needs to escape, and Python turns these numbers into an image. The Rust code is a Python module, built with [PyO3](https://pyo3.rs) and [maturin](https://www.maturin.rs).
 
-Work in progress. The module computes the escape counts, and `scripts/draw.py` saves them as a PNG image.
+The first version works: Rust computes the escape counts, and Python draws the image. A speed comparison and a parallel version are planned.
 
 ## Requirements
 
@@ -53,6 +55,8 @@ This writes `output/mandelbrot.png`, 800 × 768 pixels. The number of rows follo
 
 Example: a zoom into "seahorse valley".
 
+![Seahorse valley](docs/seahorse.png)
+
 ```bash
 python scripts/draw.py --x-min -0.8 --x-max -0.7 --y-min 0.05 --y-max 0.15 --max-iter 500 --output output/seahorse.png
 ```
@@ -94,6 +98,18 @@ The image has n_rows rows and covers the plane from `y_min` (bottom) to `y_max` 
 - `scripts/image_demo.py`: prints the counts for a 4 × 3 image, and the Mandelbrot set as text, using `image_counts`.
 - `scripts/draw.py`: computes the escape counts for an 800 × 768 image and saves it as `output/mandelbrot.png`.
 - `scripts/draw.py`: computes the escape counts and saves the image as PNG. See "Run" for the options.
+
+## Project layout
+
+```text
+Cargo.toml           Rust package settings and dependencies
+Cargo.lock           exact versions of the Rust dependencies
+pyproject.toml       build settings for maturin and pip
+src/lib.rs           Rust code of the Python module mandel_rs
+scripts/draw.py      draws the image as PNG (see "Run")
+scripts/*_demo.py    small demos of the functions in mandel_rs
+docs/                images for this README
+```
 
 ## License
 
