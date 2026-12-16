@@ -2,7 +2,7 @@
 
 Draws the Mandelbrot set. Rust computes how many steps each pixel needs to escape, and Python turns these numbers into an image. The Rust code is a Python module, built with [PyO3](https://pyo3.rs) and [maturin](https://www.maturin.rs).
 
-Work in progress: So far the module computes one step of the rule.
+Work in progress: So far the module computes the escape count for one rule.
 
 ## Requirements
 
@@ -46,13 +46,18 @@ new zx = zx*zx - zy*zy + cx
 new zy = 2*zx*zy + cy
 ```
 
+The program counts the steps until `z` gets larger that `2`. This number is the escape count. Since `|z| > 2` is the same as `zx*zx + zy*zy > 4`, no square root is needed. If `z` is still small after `max_iter` steps, the point counts as inside the set, and the escape count is `max_iter`.
+
 ## Python functions
 
 `mandel_rs.step(zx, zy, cx, cy)`: one step of the rule. Returns the new z as a tuple `(zx, zy)`.
 
+`mandel_rs.escape_count(cx, cy, max_iter)`: the escape count for the point `c = cx + cy*i`.
+
 ## Scripts
 
 - `scripts/step_demo.py`: prints the first four steps of the rule for `c = 1` and `c = i`.
+- `scripts/escape_demo.py`: prints the escape count for five points, with `max_iter = 100`.
 
 ## License
 
