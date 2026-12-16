@@ -35,6 +35,28 @@ python -c "import mandel_rs; print(mandel_rs.step(1.0, 0.0, 1.0, 0.0))"
 
 This prints `(2.0, 0.0)`.
 
+## Run
+
+```bash
+python scripts/draw.py
+```
+
+This writes `output/mandelbrot.png`, 800 × 768 pixels. The number of rows follows from the window, so that one pixel covers the same distance left-right and up-down.
+
+| Option               | Default                 | Description                                            |
+| :------------------- | :---------------------- | :----------------------------------------------------- |
+| `--max-iter`         | `100`                   | Maximum iterations before a point is considered in-set |
+| `--n-cols`           | `800`                   | Image width in pixels                                  |
+| `--x-min`, `--x-max` | `-2.0`, `0.5`           | Horizontal bounds of the complex plane                 |
+| `--y-min`, `--y-max` | `-1.2`, `1.2`           | Vertical bounds of the complex plane                   |
+| `--output`           | `output/mandelbrot.png` | Output PNG file path                                   |
+
+Example: a zoom into "seahorse valley".
+
+```bash
+python scripts/draw.py --x-min -0.8 --x-max -0.7 --y-min 0.05 --y-max 0.15 --max-iter 500 --output output/seahorse.png
+```
+
 ## How it works
 
 Each pixel belongs to one point `c` on the plane: `c = cx + cy*i`, where `cx` is the horizontal and `cy` is the vertical position. If `z` gets larger that `2`, the point is outside the Mandelbrot set. If it stays small, the point is inside.
@@ -71,6 +93,7 @@ The image has n_rows rows and covers the plane from `y_min` (bottom) to `y_max` 
 - `scripts/row_demo.py`: prints the escape counts for three short rows, and the Mandelbrot set as text in the terminal.
 - `scripts/image_demo.py`: prints the counts for a 4 × 3 image, and the Mandelbrot set as text, using `image_counts`.
 - `scripts/draw.py`: computes the escape counts for an 800 × 768 image and saves it as `output/mandelbrot.png`.
+- `scripts/draw.py`: computes the escape counts and saves the image as PNG. See "Run" for the options.
 
 ## License
 

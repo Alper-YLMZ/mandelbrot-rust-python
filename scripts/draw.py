@@ -1,3 +1,4 @@
+import argparse
 import numpy as np
 import mandel_rs
 import matplotlib
@@ -5,25 +6,39 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 
 
-MAX_ITER = 100
-X_MIN, X_MAX = -2.0, 0.5
-Y_MIN, Y_MAX = -1.2, 1.2
-N_COLS = 800
+parser = argparse.ArgumentParser(
+    description="Draw the Mandelbrot set as a PNG image.",
+    # show the default value of each option in --help
+    formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+)
+parser.add_argument("--max-iter", type=int, default=100, help="steps before a point counts as inside the set")
+parser.add_argument("--n-cols", type=int, default=800, help="image width in pixels")
+parser.add_argument("--x-min", type=float, default=-2.0, help="left edge of the window")
+parser.add_argument("--x-max", type=float, default=0.5, help="right edge of the window")
+parser.add_argument("--y-min", type=float, default=-1.2, help="bottom edge of the window")
+parser.add_argument("--y-max", type=float, default=1.2, help="top edge of the window")
+parser.add_argument("--output", type=Path, default=Path("output/mandelbrot.png"), help="PNG file to write")
+args = parser.parse_args()
+if args.x_min >= args.x_max or args.y_min >= args.y_max:
+    parser.error("x-min must be smaller than x-max, and y-min smaller than y-max")
+
 
 # same scale left-right and up-down, so the picture is not stretched
-N_ROWS = round(N_COLS * (Y_MAX - Y_MIN) / (X_MAX - X_MIN))
+n_rows = round(args.n_cols * (args.y_max - args.y_min) / (args.x_max - args.x_min))
 
-counts = mandel_rs.image_counts(N_COLS, N_ROWS, X_MIN, X_MAX, Y_MIN, Y_MAX, MAX_ITER)
+counts = mandel_rs.image_counts(
+    args.n_cols, n_rows, args.x_min, args.x_max, args.y_min, args.y_max, args.max_iter
+)
 image = np.array(counts)
 print(image.shape, image.dtype, image.min(), image.max())
 
-OUTPUT = Path("output/mandelbrot.png")
 # create the folder output/ if it doesn't exist yet
-OUTPUT.parent.mkdir(exist_ok=True)
-inside = image == MAX_ITER
+args.output.parent.mkdir(parents=True, exist_ok=True)
+
+inside = image == args.max_iter
 colored = np.ma.masked_where(inside, np.log(image))
 cmap = matplotlib.colormaps["magma"].with_extremes(bad="black")
 # vmin=-1.0: the color scale starts below log(1) = 0, so count 1 is dark
 # purple and not black (black is only for points inside the set)
-plt.imsave(OUTPUT, colored, cmap=cmap, vmin=-1.0)
-print("saved", OUTPUT)
+plt.imsave(args.output, colored, cmap=cmap, vmin=-1.0)
+print("saved", args.output)
