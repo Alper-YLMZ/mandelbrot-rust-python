@@ -4,7 +4,7 @@
 
 Draws the Mandelbrot set. Rust computes how many steps each pixel needs to escape, and Python turns these numbers into an image. The Rust code is a Python module, built with [PyO3](https://pyo3.rs) and [maturin](https://www.maturin.rs).
 
-The first version works: Rust computes the escape counts, and Python draws the image. A speed comparison and a parallel version are planned.
+The repository also has the same computation in pure Python and with NumPy, and a benchmark that compares them with Rust on one core and on all cores.
 
 ## Requirements
 
@@ -32,7 +32,7 @@ Use `--release`. Without it, Rust builds in debug mode, and the computation is m
 To check the build:
 
 ```bash
-python -c "import mandel_rs; print(mandel_rs.step(1.0, 0.0, 1.0, 0.0))"
+python3 -c "import mandel_rs; print(mandel_rs.step(1.0, 0.0, 1.0, 0.0))"
 ```
 
 This prints `(2.0, 0.0)`.
@@ -40,10 +40,10 @@ This prints `(2.0, 0.0)`.
 ## Run
 
 ```bash
-python scripts/draw.py
+python3 scripts/draw.py
 ```
 
-This writes `output/mandelbrot.png`, 800 × 768 pixels. The number of rows follows from the window, so that one pixel covers the same distance left-right and up-down.
+This writes `output/mandelbrot.png`, 800 × 768 pixels. The window is the part of the plane that the image shows. The number of rows follows from the window, so that one pixel covers the same distance left-right and up-down.
 
 | Option               | Default                 | Description                                            |
 | :------------------- | :---------------------- | :----------------------------------------------------- |
@@ -55,91 +55,85 @@ This writes `output/mandelbrot.png`, 800 × 768 pixels. The number of rows follo
 
 Example: a zoom into "seahorse valley".
 
-![Seahorse valley](docs/seahorse.png)
-
 ```bash
-python scripts/draw.py --x-min -0.8 --x-max -0.7 --y-min 0.05 --y-max 0.15 --max-iter 500 --output output/seahorse.png
+python3 scripts/draw.py --x-min -0.8 --x-max -0.7 --y-min 0.05 --y-max 0.15 --max-iter 500 --output output/seahorse.png
 ```
 
-## Speed results
-
-Measured with `scripts/benchmark.py`:
-
-- Image: 800 × 768 pixels,
-- CPU: AMD Ryzen 7 260, 8 cores, 16 threads
-- Ubuntu 26, Python 3.14.4, Rust 1.100.1, PyO3 0.30
-- Rust and NumPy: shortest of 5 runs. Pure Python: one run.
-
-With `max_iter` = 100 (`python scripts/benchmark.py`):
-
-| Version                            | Time (ms) | Speedup (vs. Pure Python) |
-| :--------------------------------- | --------: | ------------------------: |
-| Pure Python                        |    1395.6 |                      1.0x |
-| NumPy                              |     573.6 |                      2.4x |
-| Rust (1 core) -> Python lists      |      37.3 |                     37.4x |
-| Rust (1 core) -> NumPy array       |      34.0 |                     41.0x |
-| Rust (all core) -> NumPy array     |       3.0 |                    459.3x |
-
-With `max_iter` = 1000 (`python scripts/benchmark.py --max-iter 1000`):
-
-| Version                            | Time (ms) | Speedup (vs. Pure Python) |
-| :--------------------------------- | --------: | ------------------------: |
-| Pure Python                        |   11671.9 |                      1.0x |
-| NumPy                              |    4925.4 |                      2.4x |
-| Rust (1 core) -> Python lists      |     303.4 |                     38.5x |
-| Rust (1 core) -> NumPy array       |     297.5 |                     39.2x |
-| Rust (all core) -> NumPy array     |      23.9 |                    487.8x |
-
-The times change a little from run to run, and more on other computers or on battery.
-
-The NumPy version is slower than it could be: in each step it creates about ten temporary arrays as large as the image, and writing them to memory and reading them back takes most of its time.
-
-The first Rust rows do the same computation on one core. Returning a NumPy array saves the time for building 768 Python lists: about 3 ms with `max_iter=100` and about 6 ms with `max_iter=1000`. The difference grows because Python reuses ready-made objects for numbers -5 to 256, and with `max_iter=1000`, larger counts need new objects.
-
-On all cores, Rust is 11 to 12 times faster that on one core. The 16 threads run on 8 cores, so two threads share each core, and with all cores busy each core runs at a lower clock speed.
+![Seahorse valley](docs/seahorse.png)
 
 ## How it works
 
-Each pixel belongs to one point `c` on the plane: `c = cx + cy*i`, where `cx` is the horizontal and `cy` is the vertical position. If `z` gets larger that `2`, the point is outside the Mandelbrot set. If it stays small, the point is inside.
+Each pixel belongs to one point `c` on the plane: `c = cx + cy*i`, where `cx` is the horizontal and `cy` the vertical position. Starting with `z = 0`, the program applies the rule `z = z*z + c` again and again. If `z` gets larger than 2, the point is outside the Mandelbrot set. If it stays small, the point is inside.
 
-Rust has no built-it complex number type, so `z` and `c` are stored as two `f64` numbers. Because `i*i = -1`, one step is:
+Rust has no built-in complex number type, so `z` and `c` are each stored as two `f64` numbers. Because `i*i = -1`, one step is:
 
 ```text
 new zx = zx*zx - zy*zy + cx
 new zy = 2*zx*zy + cy
 ```
 
-The program counts the steps until `z` gets larger that `2`. This number is the escape count. Since `|z| > 2` is the same as `zx*zx + zy*zy > 4`, no square root is needed. If `z` is still small after `max_iter` steps, the point counts as inside the set, and the escape count is `max_iter`.
+The program counts the steps until `z` gets larger than 2. This number is the escape count. Since `|z| > 2` is the same as `zx*zx + zy*zy > 4`, no square root is needed. If `z` is still small after `max_iter` steps, the point counts as inside the set, and the escape count is `max_iter`.
 
-Each row of the image covers the plane from `x_min` to `x_max`. One pixel is `dx = (x_max - x_min) / n_cols` wide, and the pixel number `col` uses the point in its middle: `cx = x_min + (col + 0.5) · dx`. All pixels in a row have the same `cy`.
+Each row of the image covers the plane from `x_min` to `x_max`. One pixel is `dx = (x_max - x_min) / n_cols` wide, and pixel number `col` uses the point in its middle: `cx = x_min + (col + 0.5) * dx`. All pixels in a row have the same `cy`.
 
-The image has n_rows rows and covers the plane from `y_min` (bottom) to `y_max` (top). One row is `dy = (y_max - y_min) / n_rows` high. Row number row (0 is the top row) uses the height of its middle: `cy = y_max - (row + 0.5) · dy`.
+The image has `n_rows` rows and covers the plane from `y_min` (bottom) to `y_max` (top). One row is `dy = (y_max - y_min) / n_rows` high. Row number `row` (0 is the top row) uses the height of its middle: `cy = y_max - (row + 0.5) * dy`.
 
-`scripts/draw.py` colors the image with the matplotlib colormap "magma". Points inside the set are black. For the other points the color comes from `log(escape count)`: most points escape after only a few steps, and the `log` spreads these small counts over a larger part of the `colormap`.
+`scripts/draw.py` colors the image with the matplotlib colormap "magma". Points inside the set are black. For the other points the color comes from `log(escape count)`: most points escape after only a few steps, and the log spreads these small counts over a larger part of the colormap.
+
+## Speed results
+
+Measured with `scripts/benchmark.py`:
+
+- Image: 800 × 768 pixels
+- CPU: AMD Ryzen 7 260, 8 cores, 16 threads
+- Ubuntu 26, Python 3.14.4, Rust 1.100.1, PyO3 0.30
+- Rust and NumPy: shortest of 5 runs. Pure Python: one run.
+
+With `max_iter = 100` (`python scripts/benchmark.py`):
+
+| Version                         | Time (ms) | Speedup (vs. pure Python) |
+| :------------------------------ | --------: | ------------------------: |
+| Pure Python                     |    1395.6 |                      1.0x |
+| NumPy                           |     573.6 |                      2.4x |
+| Rust (1 core) -> Python lists   |      37.3 |                     37.4x |
+| Rust (1 core) -> NumPy array    |      34.0 |                     41.0x |
+| Rust (all cores) -> NumPy array |       3.0 |                    459.3x |
+
+With `max_iter = 1000` (`python scripts/benchmark.py --max-iter 1000`):
+
+| Version                         | Time (ms) | Speedup (vs. pure Python) |
+| :------------------------------ | --------: | ------------------------: |
+| Pure Python                     |   11671.9 |                      1.0x |
+| NumPy                           |    4925.4 |                      2.4x |
+| Rust (1 core) -> Python lists   |     303.4 |                     38.5x |
+| Rust (1 core) -> NumPy array    |     297.5 |                     39.2x |
+| Rust (all cores) -> NumPy array |      23.9 |                    487.8x |
+
+The times change a little from run to run, and more on other computers or on battery.
+
+The NumPy version is slower than it could be: in each step it creates about ten temporary arrays as large as the image, and writing them to memory and reading them back takes most of its time.
+
+The two "1 core" Rust rows do the same computation. Returning a NumPy array saves the time for building 768 Python lists: about 3 ms with `max_iter = 100` and about 6 ms with `max_iter = 1000`. The difference grows because Python reuses ready-made objects for the numbers -5 to 256; with `max_iter = 1000`, larger counts need new objects.
+
+On all cores, Rust is 11 to 12 times faster than on one core. The 16 threads run on 8 cores, so two threads share each core, and with all cores busy each core runs at a lower clock speed.
 
 ## Python functions
 
-`mandel_rs.step(zx, zy, cx, cy)`: one step of the rule. Returns the new z as a tuple `(zx, zy)`.
-
-`mandel_rs.escape_count(cx, cy, max_iter)`: the escape count for the point `c = cx + cy*i`.
-
-`mandel_rs.row_counts(n_cols, x_min, x_max, cy, max_iter)`: the escape counts for one row of `n_cols` pixels, from left to right, as a list.
-
-`mandel_rs.image_counts(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the escape counts for the whole image, as a list of `n_rows` rows (top row first). Each row is a list of `n_cols` counts.
-
-`mandel_rs.image_counts_array(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same counts as image_counts, as a NumPy array of shape (n_rows, n_cols) with type uint32. Faster, because Rust doesn't build a Python list for each row.
-
-`mandel_rs.image_counts_parallel(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same NumPy array as image_counts_array, but the rows are computed in parallel on all CPU cores (Rust library rayon).
+- `mandel_rs.step(zx, zy, cx, cy)`: one step of the rule. Returns the new `z` as a tuple `(zx, zy)`.
+- `mandel_rs.escape_count(cx, cy, max_iter)`: the escape count for the point `c = cx + cy*i`.
+- `mandel_rs.row_counts(n_cols, x_min, x_max, cy, max_iter)`: the escape counts for one row of `n_cols` pixels, from left to right, as a list.
+- `mandel_rs.image_counts(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the escape counts for the whole image, as a list of `n_rows` rows (top row first). Each row is a list of `n_cols` counts.
+- `mandel_rs.image_counts_array(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same counts as `image_counts`, as a NumPy array of shape `(n_rows, n_cols)` with type `uint32`. Faster, because Rust doesn't build a Python list for each row.
+- `mandel_rs.image_counts_parallel(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same NumPy array as `image_counts_array`, but the rows are computed in parallel on all CPU cores (Rust library rayon).
 
 ## Scripts
 
 - `scripts/step_demo.py`: prints the first four steps of the rule for `c = 1` and `c = i`.
 - `scripts/escape_demo.py`: prints the escape count for five points, with `max_iter = 100`.
 - `scripts/row_demo.py`: prints the escape counts for three short rows, and the Mandelbrot set as text in the terminal.
-- `scripts/image_parallel_demo.py`: prints the NumPy array from image_counts_parallel for a 4 × 3 image, and checks that it has the same counts as image_counts_array.
-- `scripts/image_array_demo.py`: prints the NumPy array from image_counts_array for a 4 × 3 image, and checks that it has the same counts as image_counts.
 - `scripts/image_demo.py`: prints the counts for a 4 × 3 image, and the Mandelbrot set as text, using `image_counts`.
-- `scripts/draw.py`: computes the escape counts for an 800 × 768 image and saves it as `output/mandelbrot.png`.
+- `scripts/image_array_demo.py`: prints the NumPy array from `image_counts_array` for a 4 × 3 image, and checks that it has the same counts as `image_counts`.
+- `scripts/image_parallel_demo.py`: prints the NumPy array from `image_counts_parallel` for a 4 × 3 image, and checks that it has the same counts as `image_counts_array`.
 - `scripts/draw.py`: computes the escape counts and saves the image as PNG. See "Run" for the options.
 - `scripts/mandel_py.py`: the same computation in pure Python, for the speed comparison. Run it directly to check that it gives the same counts as the Rust module.
 - `scripts/mandel_np.py`: the same computation with NumPy, for the speed comparison. Each step works on all pixels at once. Run it directly to check that it gives the same counts as the Rust module.
@@ -158,6 +152,7 @@ scripts/mandel_py.py pure Python version of the computation
 scripts/mandel_np.py NumPy version of the computation
 scripts/benchmark.py measures the speed of the three versions
 docs/                images for this README
+LICENSE              MIT license text
 ```
 
 ## License
