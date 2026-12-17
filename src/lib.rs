@@ -6,6 +6,7 @@ mod mandel_rs {
     use numpy::ndarray::Array2;
     use numpy::{IntoPyArray, PyArray2};
     use pyo3::prelude::*;
+    use rayon::prelude::*;
 
     /// One Step of the rule z = z*z + c
     /// z = zx + zy*i and c = cx + cy*i, each store as two f64 numbers.
@@ -97,6 +98,39 @@ mod mandel_rs {
             let cy = y_max - (row as f64 + 0.5) * dy;
             counts.extend(row_counts(n_cols, x_min, x_max, cy, max_iter));
         }
+        // the same numbers, seen as a table of n_rows x n_cols
+        let table = Array2::from_shape_vec((n_rows, n_cols), counts)
+            .expect("counts has n_rows * n_cols values");
+        // give the table to Python as a NumPy array; the numbers are not copied
+        table.into_pyarray(py)
+    }
+
+    /// Same as image_counts_array, but the rows are computed in parallel
+    /// On all CPU cores (with the Rust library rayon)
+    #[pyfunction]
+    fn image_counts_parallel<'py>(
+        py: Python<'py>,
+        n_cols: usize,
+        n_rows: usize,
+        x_min: f64,
+        x_max: f64,
+        y_min: f64,
+        y_max: f64,
+        max_iter: u32,
+    ) -> Bound<'py, PyArray2<u32>> {
+        // height of one row on the plane
+        let dy = (y_max - y_min) / n_rows as f64;
+        // one task per row: rayon gives the tasks to the CPU cores
+        let rows: Vec<Vec<u32>> = (0..n_rows)
+            .into_par_iter()
+            .map(|row| {
+                // start at the top (y_max) and go down; + 0.5 = middle of the row
+                let cy = y_max - (row as f64 + 0.5) * dy;
+                row_counts(n_cols, x_min, x_max, cy, max_iter)
+            })
+            .collect();
+        // all rows one ofter another in one flat list
+        let counts = rows.concat();
         // the same numbers, seen as a table of n_rows x n_cols
         let table = Array2::from_shape_vec((n_rows, n_cols), counts)
             .expect("counts has n_rows * n_cols values");

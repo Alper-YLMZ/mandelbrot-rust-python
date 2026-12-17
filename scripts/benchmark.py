@@ -2,6 +2,7 @@
 
 import argparse
 import time
+import os
 import mandel_rs
 import mandel_np
 import mandel_py
@@ -35,20 +36,24 @@ n_rows = round(args.n_cols * (Y_MAX - Y_MIN) / (X_MAX - X_MIN))
 image_args = (args.n_cols, n_rows, X_MIN, X_MAX, Y_MIN, Y_MAX, args.max_iter)
 
 print(f"image: {args.n_cols} x {n_rows} pixels, max_iter = {args.max_iter}")
+print(f"CPU threads: {os.cpu_count()}")
 
 t_rust = best_time(mandel_rs.image_counts, image_args, args.repeats)
 t_rust_array = best_time(mandel_rs.image_counts_array, image_args, args.repeats)
+t_rust_parallel = best_time(mandel_rs.image_counts_parallel, image_args, args.repeats)
 t_numpy = best_time(mandel_np.image_counts, image_args, args.repeats)
 # pure Python is slow, so it runs only once
 t_python = best_time(mandel_py.image_counts, image_args, 1)
 
 print()
-print(f"{'version':<20}{'time (s)':>10}{'vs Python':>12}")
+print(f"{'version':<20}{'time (ms)':>11}{'vs Python':>12}")
 rows = [
     ("pure Python", t_python),
     ("NumPy", t_numpy),
     ("Rust, Python lists", t_rust),
     ("Rust, NumPy array", t_rust_array),
+    ("Rust, all CPU cores", t_rust_parallel),
 ]
+
 for name, t in rows:
-    print(f"{name:<20}{t:>10.3f}{t_python / t:>11.1f}x")
+    print(f"{name:<20}{t * 1000:>11.1f}{t_python / t:>11.1f}x")

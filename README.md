@@ -63,21 +63,40 @@ python scripts/draw.py --x-min -0.8 --x-max -0.7 --y-min 0.05 --y-max 0.15 --max
 
 ## Speed results
 
-Measured with `python scripts/benchmark.py`:
+Measured with `scripts/benchmark.py`:
 
-- Image: 800 × 768 pixels, max_iter = 100
-- CPU: AMD Ryzen 7 260
-- Ubuntu 26, Python 3.14.4, Rust 1.100.1
+- Image: 800 × 768 pixels,
+- CPU: AMD Ryzen 7 260, 8 cores, 16 threads
+- Ubuntu 26, Python 3.14.4, Rust 1.100.1, PyO3 0.30
 - Rust and NumPy: shortest of 5 runs. Pure Python: one run.
 
-| Version                         | Time (s) | Speedup (vs. Pure Python) |
-| :------------------------------ | -------: | ------------------------: |
-| Pure Python                     |    1.413 |                      1.0x |
-| NumPy                           |    0.560 |                      2.5x |
-| Rust (1 core) → Python lists    |    0.038 |                     37.0x |
-| Rust (1 core) → NumPy array     |    0.035 |                     40.7x |
+With `max_iter` = 100 (`python scripts/benchmark.py`):
 
-The times change a little from run to run, and more on other computers or on battery. The NumPy version is slower than it could be: in each step it creates about ten temporary arrays as large as the image, and writing them to memory and reading them back takes most of its time. The two Rust rows do the same computation. Returning a NumPy array saves the time for building 768 Python lists, which is about 3 ms here; the rest is the computation itself.
+| Version                            | Time (ms) | Speedup (vs. Pure Python) |
+| :--------------------------------- | --------: | ------------------------: |
+| Pure Python                        |    1395.6 |                      1.0x |
+| NumPy                              |     573.6 |                      2.4x |
+| Rust (1 core) -> Python lists      |      37.3 |                     37.4x |
+| Rust (1 core) -> NumPy array       |      34.0 |                     41.0x |
+| Rust (all core) -> NumPy array     |       3.0 |                    459.3x |
+
+With `max_iter` = 1000 (`python scripts/benchmark.py --max-iter 1000`):
+
+| Version                            | Time (ms) | Speedup (vs. Pure Python) |
+| :--------------------------------- | --------: | ------------------------: |
+| Pure Python                        |   11671.9 |                      1.0x |
+| NumPy                              |    4925.4 |                      2.4x |
+| Rust (1 core) -> Python lists      |     303.4 |                     38.5x |
+| Rust (1 core) -> NumPy array       |     297.5 |                     39.2x |
+| Rust (all core) -> NumPy array     |      23.9 |                    487.8x |
+
+The times change a little from run to run, and more on other computers or on battery.
+
+The NumPy version is slower than it could be: in each step it creates about ten temporary arrays as large as the image, and writing them to memory and reading them back takes most of its time.
+
+The first Rust rows do the same computation on one core. Returning a NumPy array saves the time for building 768 Python lists: about 3 ms with `max_iter=100` and about 6 ms with `max_iter=1000`. The difference grows because Python reuses ready-made objects for numbers -5 to 256, and with `max_iter=1000`, larger counts need new objects.
+
+On all cores, Rust is 11 to 12 times faster that on one core. The 16 threads run on 8 cores, so two threads share each core, and with all cores busy each core runs at a lower clock speed.
 
 ## How it works
 
@@ -110,11 +129,14 @@ The image has n_rows rows and covers the plane from `y_min` (bottom) to `y_max` 
 
 `mandel_rs.image_counts_array(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same counts as image_counts, as a NumPy array of shape (n_rows, n_cols) with type uint32. Faster, because Rust doesn't build a Python list for each row.
 
+`mandel_rs.image_counts_parallel(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same NumPy array as image_counts_array, but the rows are computed in parallel on all CPU cores (Rust library rayon).
+
 ## Scripts
 
 - `scripts/step_demo.py`: prints the first four steps of the rule for `c = 1` and `c = i`.
 - `scripts/escape_demo.py`: prints the escape count for five points, with `max_iter = 100`.
 - `scripts/row_demo.py`: prints the escape counts for three short rows, and the Mandelbrot set as text in the terminal.
+- `scripts/image_parallel_demo.py`: prints the NumPy array from image_counts_parallel for a 4 × 3 image, and checks that it has the same counts as image_counts_array.
 - `scripts/image_array_demo.py`: prints the NumPy array from image_counts_array for a 4 × 3 image, and checks that it has the same counts as image_counts.
 - `scripts/image_demo.py`: prints the counts for a 4 × 3 image, and the Mandelbrot set as text, using `image_counts`.
 - `scripts/draw.py`: computes the escape counts for an 800 × 768 image and saves it as `output/mandelbrot.png`.
