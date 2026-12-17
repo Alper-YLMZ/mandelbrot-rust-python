@@ -46,7 +46,7 @@ t_numpy = best_time(mandel_np.image_counts, image_args, args.repeats)
 t_python = best_time(mandel_py.image_counts, image_args, 1)
 
 print()
-print(f"{'version':<20}{'time (s)':>10}{'vs Python':>12}")
+print(f"{'version':<20}{'time (ms)':>11}{'vs Python':>12}")
 rows = [
     ("pure Python", t_python),
     ("NumPy", t_numpy),
@@ -54,5 +54,6 @@ rows = [
     ("Rust, NumPy array", t_rust_array),
     ("Rust, all CPU cores", t_rust_parallel),
 ]
+
 for name, t in rows:
-    print(f"{name:<20}{t:>10.3f}{t_python / t:>11.1f}x")
+    print(f"{name:<20}{t * 1000:>11.1f}{t_python / t:>11.1f}x")
