@@ -35,12 +35,20 @@ n_rows = round(args.n_cols * (Y_MAX - Y_MIN) / (X_MAX - X_MIN))
 image_args = (args.n_cols, n_rows, X_MIN, X_MAX, Y_MIN, Y_MAX, args.max_iter)
 
 print(f"image: {args.n_cols} x {n_rows} pixels, max_iter = {args.max_iter}")
+
 t_rust = best_time(mandel_rs.image_counts, image_args, args.repeats)
+t_rust_array = best_time(mandel_rs.image_counts_array, image_args, args.repeats)
 t_numpy = best_time(mandel_np.image_counts, image_args, args.repeats)
 # pure Python is slow, so it runs only once
 t_python = best_time(mandel_py.image_counts, image_args, 1)
 
 print()
-print(f"{'version':<12}{'time (s)':>10}{'vs Python':>12}")
-for name, t in [("pure Python", t_python), ("NumPy", t_numpy), ("Rust", t_rust)]:
-    print(f"{name:<12}{t:>10.3f}{t_python / t:>11.1f}x")
+print(f"{'version':<20}{'time (s)':>10}{'vs Python':>12}")
+rows = [
+    ("pure Python", t_python),
+    ("NumPy", t_numpy),
+    ("Rust, Python lists", t_rust),
+    ("Rust, NumPy array", t_rust_array),
+]
+for name, t in rows:
+    print(f"{name:<20}{t:>10.3f}{t_python / t:>11.1f}x")
