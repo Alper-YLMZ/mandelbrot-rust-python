@@ -26,13 +26,19 @@ if args.x_min >= args.x_max or args.y_min >= args.y_max:
 # same scale left-right and up-down, so the picture is not stretched
 n_rows = round(args.n_cols * (args.y_max - args.y_min) / (args.x_max - args.x_min))
 
+"""  """
 # counts = mandel_rs.image_counts(
 #     args.n_cols, n_rows, args.x_min, args.x_max, args.y_min, args.y_max, args.max_iter
 # )
 # image = np.array(counts)
 
-# NumPy array of n_rows x n_cols, straight from Rust
-image = mandel_rs.image_counts_array(
+"""NumPy array of n_rows x n_cols, straight from Rust"""
+# image = mandel_rs.image_counts_array(
+#     args.n_cols, n_rows, args.x_min, args.x_max, args.y_min, args.y_max, args.max_iter
+# )
+
+"""NumPy array of n_rows x n_cols, computed on all CPU cores"""
+image = mandel_rs.image_counts_parallel(
     args.n_cols, n_rows, args.x_min, args.x_max, args.y_min, args.y_max, args.max_iter
 )
 
