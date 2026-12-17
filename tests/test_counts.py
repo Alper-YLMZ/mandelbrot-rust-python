@@ -3,7 +3,9 @@
 import numpy as np
 import pytest
 
+import mandel_np
 import mandel_rs
+import mandel_py
 
 
 # z=0, c=1: one step gives z=0*0+1=1
@@ -63,3 +65,34 @@ def test_array_shape_and_type(image_func):
     counts = image_func(4, 3, -2.0, 0.5, -1.2, 1.2, 100)
     assert counts.shape == (3, 4)
     assert counts.dtype == np.uint32
+
+
+# All version are compared with image_counts_array
+VERSIONS = {
+    "rust_lists": mandel_rs.image_counts,
+    "rust_parallel": mandel_rs.image_counts_parallel,
+    "pure_python": mandel_py.image_counts,
+    "numpy": mandel_np.image_counts,
+}
+
+# (n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)
+# The images are small, so the pure python cases take less that a second each.
+WINDOWS = {
+    "whole_set": (200, 192, -2.0, 0.5, -1.2, 1.2, 100),
+    "seahorse": (100, 100, -0.8, -0.7, 0.05, 0.15, 500),
+}
+
+
+@pytest.mark.parametrize(
+    "args",
+    list(WINDOWS.values()),
+    ids=list(WINDOWS),
+)
+@pytest.mark.parametrize(
+    "image_func",
+    list(VERSIONS.values()),
+    ids=list(VERSIONS),
+)
+def test_same_counts_as_rust_array(image_func, args):
+    expected = mandel_rs.image_counts_array(*args)
+    assert np.array_equal(image_func(*args), expected)
