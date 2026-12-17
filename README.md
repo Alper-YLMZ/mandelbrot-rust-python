@@ -37,6 +37,15 @@ python3 -c "import mandel_rs; print(mandel_rs.step(1.0, 0.0, 1.0, 0.0))"
 
 This prints `(2.0, 0.0)`.
 
+## Tests
+
+```bash
+pip install pytest
+pytest
+```
+
+The tests are in `tests/`. They check the Rust functions against values computed by hand, and check that all five versions (Rust with lists, NumPy array and all cores, pure Python, NumPy) give the same counts.
+
 ## Run
 
 ```bash
