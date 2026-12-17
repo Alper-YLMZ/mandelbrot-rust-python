@@ -3,6 +3,8 @@ use pyo3::prelude::*;
 /// A Python module implemented in Rust.
 #[pymodule]
 mod mandel_rs {
+    use numpy::ndarray::Array2;
+    use numpy::{IntoPyArray, PyArray2};
     use pyo3::prelude::*;
 
     /// One Step of the rule z = z*z + c
@@ -70,5 +72,35 @@ mod mandel_rs {
             rows.push(row_counts(n_cols, x_min, x_max, cy, max_iter));
         }
         rows
+    }
+
+    /// Escape counts for the whole image, as a NumPy array of n_rows x n_cols.
+    /// Same values as image_counts, but without building Python lists.
+    // 8 arguments: clippy warns above 7, but here each one is needed
+    #[pyfunction]
+    fn image_counts_array<'py>(
+        py: Python<'py>,
+        n_cols: usize,
+        n_rows: usize,
+        x_min: f64,
+        x_max: f64,
+        y_min: f64,
+        y_max: f64,
+        max_iter: u32,
+    ) -> Bound<'py, PyArray2<u32>> {
+        // height of one row on the plane
+        let dy = (y_max - y_min) / n_rows as f64;
+        // one flat list for all pixels: first row 0, then row 1, ...
+        let mut counts = Vec::with_capacity(n_rows * n_cols);
+        for row in 0..n_rows {
+            // start at the top (y_max) and go down; + 0.5 = middle of the row
+            let cy = y_max - (row as f64 + 0.5) * dy;
+            counts.extend(row_counts(n_cols, x_min, x_max, cy, max_iter));
+        }
+        // the same numbers, seen as a table of n_rows x n_cols
+        let table = Array2::from_shape_vec((n_rows, n_cols), counts)
+            .expect("counts has n_rows * n_cols values");
+        // give the table to Python as a NumPy array; the numbers are not copied
+        table.into_pyarray(py)
     }
 }
