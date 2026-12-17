@@ -110,11 +110,14 @@ The image has n_rows rows and covers the plane from `y_min` (bottom) to `y_max` 
 
 `mandel_rs.image_counts_array(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same counts as image_counts, as a NumPy array of shape (n_rows, n_cols) with type uint32. Faster, because Rust doesn't build a Python list for each row.
 
+`mandel_rs.image_counts_parallel(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same NumPy array as image_counts_array, but the rows are computed in parallel on all CPU cores (Rust library rayon).
+
 ## Scripts
 
 - `scripts/step_demo.py`: prints the first four steps of the rule for `c = 1` and `c = i`.
 - `scripts/escape_demo.py`: prints the escape count for five points, with `max_iter = 100`.
 - `scripts/row_demo.py`: prints the escape counts for three short rows, and the Mandelbrot set as text in the terminal.
+- `scripts/image_parallel_demo.py`: prints the NumPy array from image_counts_parallel for a 4 × 3 image, and checks that it has the same counts as image_counts_array.
 - `scripts/image_array_demo.py`: prints the NumPy array from image_counts_array for a 4 × 3 image, and checks that it has the same counts as image_counts.
 - `scripts/image_demo.py`: prints the counts for a 4 × 3 image, and the Mandelbrot set as text, using `image_counts`.
 - `scripts/draw.py`: computes the escape counts for an 800 × 768 image and saves it as `output/mandelbrot.png`.
