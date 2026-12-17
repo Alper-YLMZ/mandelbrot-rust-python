@@ -70,13 +70,14 @@ Measured with `python scripts/benchmark.py`:
 - Ubuntu 26, Python 3.14.4, Rust 1.100.1
 - Rust and NumPy: shortest of 5 runs. Pure Python: one run.
 
-| version     | time (s) | vs pure Python |
-|-------------|----------|----------------|
-| pure Python | 1.416    | 1.0x           |
-| NumPy       | 0.565    | 2.5x           |
-| Rust        | 0.038    | 36.9x          |
+| Version                         | Time (s) | Speedup (vs. Pure Python) |
+| :------------------------------ | -------: | ------------------------: |
+| Pure Python                     |    1.413 |                      1.0x |
+| NumPy                           |    0.560 |                      2.5x |
+| Rust (1 core) → Python lists    |    0.038 |                     37.0x |
+| Rust (1 core) → NumPy array     |    0.035 |                     40.7x |
 
-The times change a little from run to run, and more on other computers or on battery. The NumPy version is slower than it could be: in each step it creates about ten temporary arrays as large as the image, and writing them to memory and reading them back takes most of its time. The Rust time includes building the Python lists for the result.
+The times change a little from run to run, and more on other computers or on battery. The NumPy version is slower than it could be: in each step it creates about ten temporary arrays as large as the image, and writing them to memory and reading them back takes most of its time. The two Rust rows do the same computation. Returning a NumPy array saves the time for building 768 Python lists, which is about 3 ms here; the rest is the computation itself.
 
 ## How it works
 
