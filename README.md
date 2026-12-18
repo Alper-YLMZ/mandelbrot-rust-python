@@ -23,7 +23,8 @@ git clone https://github.com/nimodb/mandelbrot-rust-python.git
 cd mandelbrot-rust-python
 python3 -m venv .venv
 source .venv/bin/activate
-pip install maturin numpy matplotlib
+pip install maturin
+pip install --group dev
 maturin develop --release
 ```
 
@@ -40,7 +41,6 @@ This prints `(2.0, 0.0)`.
 ## Tests
 
 ```bash
-pip install pytest
 pytest
 ```
 
