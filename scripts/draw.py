@@ -6,19 +6,49 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 
 
+# Rust functions that compute the escape counts; all give the same counts
+METHODS = {
+    "lists": mandel_rs.image_counts,
+    "array": mandel_rs.image_counts_array,
+    "parallel": mandel_rs.image_counts_parallel,
+    "fast": mandel_rs.image_counts_fast,
+}
+
 parser = argparse.ArgumentParser(
     description="Draw the Mandelbrot set as a PNG image.",
     # show the default value of each option in --help
     formatter_class=argparse.ArgumentDefaultsHelpFormatter,
 )
-parser.add_argument("--max-iter", type=int, default=100, help="steps before a point counts as inside the set")
+parser.add_argument(
+    "--max-iter",
+    type=int,
+    default=100,
+    help="steps before a point counts as inside the set",
+)
 parser.add_argument("--n-cols", type=int, default=800, help="image width in pixels")
 parser.add_argument("--x-min", type=float, default=-2.0, help="left edge of the window")
 parser.add_argument("--x-max", type=float, default=0.5, help="right edge of the window")
-parser.add_argument("--y-min", type=float, default=-1.2, help="bottom edge of the window")
+parser.add_argument(
+    "--y-min", type=float, default=-1.2, help="bottom edge of the window"
+)
 parser.add_argument("--y-max", type=float, default=1.2, help="top edge of the window")
-parser.add_argument("--output", type=Path, default=Path("output/mandelbrot.png"), help="PNG file to write")
-parser.add_argument("--cmap", default="magma", help="matplotlib colormap name, for example viridis or twilight")
+parser.add_argument(
+    "--output",
+    type=Path,
+    default=Path("output/mandelbrot.png"),
+    help="PNG file to write",
+)
+parser.add_argument(
+    "--cmap",
+    default="magma",
+    help="matplotlib colormap name, for example viridis or twilight",
+)
+parser.add_argument(
+    "--method",
+    choices=list(METHODS),
+    default="fast",
+    help="which Rust function computes the counts",
+)
 args = parser.parse_args()
 if args.x_min >= args.x_max or args.y_min >= args.y_max:
     parser.error("x-min must be smaller than x-max, and y-min smaller than y-max")
@@ -32,27 +62,18 @@ if args.cmap not in matplotlib.colormaps:
 # same scale left-right and up-down, so the picture is not stretched
 n_rows = round(args.n_cols * (args.y_max - args.y_min) / (args.x_max - args.x_min))
 
-"""_summary_"""
-# counts = mandel_rs.image_counts(
-#     args.n_cols, n_rows, args.x_min, args.x_max, args.y_min, args.y_max, args.max_iter
-# )
-# image = np.array(counts)
-
-"""NumPy array of n_rows x n_cols, straight from Rust"""
-# image = mandel_rs.image_counts_array(
-#     args.n_cols, n_rows, args.x_min, args.x_max, args.y_min, args.y_max, args.max_iter
-# )
-
-"""NumPy array of n_rows x n_cols, computed on all CPU cores"""
-# image = mandel_rs.image_counts_parallel(
-#     args.n_cols, n_rows, args.x_min, args.x_max, args.y_min, args.y_max, args.max_iter
-# )
-
-"""NumPy array of n_rows x n_cols, computed on all CPU cores,
-with the shortcut for the main cardioid and period-2 bulb
-"""
-image = mandel_rs.image_counts_fast(
-    args.n_cols, n_rows, args.x_min, args.x_max, args.y_min, args.y_max, args.max_iter
+compute = METHODS[args.method]
+# np.asarray: "lists" returns a list of lists, the other methods a NumPy array
+image = np.asarray(
+    compute(
+        args.n_cols,
+        n_rows,
+        args.x_min,
+        args.x_max,
+        args.y_min,
+        args.y_max,
+        args.max_iter,
+    )
 )
 
 print(image.shape, image.dtype, image.min(), image.max())
