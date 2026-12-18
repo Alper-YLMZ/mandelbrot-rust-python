@@ -45,8 +45,9 @@ EXPECTED_4X3 = [
         mandel_rs.image_counts,
         mandel_rs.image_counts_array,
         mandel_rs.image_counts_parallel,
+        mandel_rs.image_counts_fast,
     ],
-    ids=["lists", "array", "parallel"],
+    ids=["lists", "array", "parallel", "fast"],
 )
 def test_image_4x3(image_func):
     counts = image_func(4, 3, -2.0, 0.5, -1.2, 1.2, 100)
@@ -58,8 +59,9 @@ def test_image_4x3(image_func):
     [
         mandel_rs.image_counts_array,
         mandel_rs.image_counts_parallel,
+        mandel_rs.image_counts_fast,
     ],
-    ids=["array", "parallel"],
+    ids=["array", "parallel", "fast"],
 )
 def test_array_shape_and_type(image_func):
     counts = image_func(4, 3, -2.0, 0.5, -1.2, 1.2, 100)
@@ -71,6 +73,7 @@ def test_array_shape_and_type(image_func):
 VERSIONS = {
     "rust_lists": mandel_rs.image_counts,
     "rust_parallel": mandel_rs.image_counts_parallel,
+    "rust_fast": mandel_rs.image_counts_fast,
     "pure_python": mandel_py.image_counts,
     "numpy": mandel_np.image_counts,
 }
@@ -96,3 +99,28 @@ WINDOWS = {
 def test_same_counts_as_rust_array(image_func, args):
     expected = mandel_rs.image_counts_array(*args)
     assert np.array_equal(image_func(*args), expected)
+
+
+# (cc, cy, inside cardioid or bulb)
+BULB_CASES = [
+    (0.0, 0.0, True),  # c = 0: center of cardioid
+    (-1.0, 0.0, True),  # c = -1: center of bulb
+    (-0.75, 0.0, True),  # c = -0.75: where cardioid and bulb touch
+    (0.25, 0.0, True),  # c = 0.25: point of cardioid on right side
+    (0.3, 0.0, False),  # c = 0.3: just right of it, outside set
+    (1.0, 0.0, False),  # c = 1: outside set
+    (0.0, 1.0, False),  # c = i: in set, but in neither shape
+    (-1.75, 0.0, False),  # c = -1.75: small left copy: in set, neither shape
+]
+
+
+@pytest.mark.parametrize("cx, cy, expected", BULB_CASES)
+def test_in_cardioid_or_bulb(cx, cy, expected):
+    assert mandel_rs.in_cardioid_or_bulb(cx, cy) == expected
+
+
+@pytest.mark.parametrize("cx, cy, expected", BULB_CASES)
+def test_escape_count_fast(cx, cy, expected):
+    assert mandel_rs.escape_count_fast(cx, cy, 100) == mandel_rs.escape_count(
+        cx, cy, 100
+    )

@@ -1,4 +1,5 @@
 # mandelbrot-rust-python
+
 [![CI](https://github.com/nimodb/mandelbrot-rust-python/actions/workflows/ci.yml/badge.svg)](https://github.com/nimodb/mandelbrot-rust-python/actions/workflows/ci.yml)
 
 ![The Mandelbrot set, drawn with the default settings](docs/mandelbrot.png)
@@ -91,6 +92,15 @@ Each row of the image covers the plane from `x_min` to `x_max`. One pixel is `dx
 
 The image has `n_rows` rows and covers the plane from `y_min` (bottom) to `y_max` (top). One row is `dy = (y_max - y_min) / n_rows` high. Row number `row` (0 is the top row) uses the height of its middle: `cy = y_max - (row + 0.5) * dy`.
 
+Points inside the set need all max_iter steps, so they take the most time. Most of them lie in the two largest black shapes: the main cardioid (the large body on the right) and the period-2 bulb (the circle to its left, with center -1 and radius 1/4). For each shape there is a short test:
+
+```text
+cardioid: x = cx - 1/4, q = x*x + cy*cy, inside if q * (q + x) <= cy*cy / 4
+bulb:     inside if (cx + 1)*(cx + 1) + cy*cy <= 1/16
+```
+
+`image_counts_fast` runs this test first and returns max_iter at once for points inside a shape. For all other points it runs the loop as before.
+
 `scripts/draw.py` colors the image with the matplotlib colormap "magma" by default; `--cmap` chooses another one. Points inside the set are black. For the other points the color comes from `log(escape count)`: most points escape after only a few steps, and the log spreads these small counts over a larger part of the colormap.
 
 ## Speed results
@@ -104,40 +114,47 @@ Measured with `scripts/benchmark.py`:
 
 With `max_iter = 100` (`python scripts/benchmark.py`):
 
-| Version                         | Time (ms) | Speedup (vs. pure Python) |
-| :------------------------------ | --------: | ------------------------: |
-| Pure Python                     |    1395.6 |                      1.0x |
-| NumPy                           |     573.6 |                      2.4x |
-| Rust (1 core) -> Python lists   |      37.3 |                     37.4x |
-| Rust (1 core) -> NumPy array    |      34.0 |                     41.0x |
-| Rust (all cores) -> NumPy array |       3.0 |                    459.3x |
+| Version                                     | Time (ms) | Speedup (vs. pure Python) |
+| :------------------------------------------ | --------: | ------------------------: |
+| Pure Python                                 |    1499.7 |                      1.0x |
+| NumPy                                       |     566.3 |                      2.6x |
+| Rust (1 core) -> Python lists               |      38.2 |                     39.3x |
+| Rust (1 core) -> NumPy array                |      34.7 |                     43.2x |
+| Rust (all cores) -> NumPy array             |       3.2 |                    473.4x |
+| Rust (all cores) + shortcut -> NumPy array  |       1.1 |                   1378.5x |
 
 With `max_iter = 1000` (`python scripts/benchmark.py --max-iter 1000`):
 
-| Version                         | Time (ms) | Speedup (vs. pure Python) |
-| :------------------------------ | --------: | ------------------------: |
-| Pure Python                     |   11671.9 |                      1.0x |
-| NumPy                           |    4925.4 |                      2.4x |
-| Rust (1 core) -> Python lists   |     303.4 |                     38.5x |
-| Rust (1 core) -> NumPy array    |     297.5 |                     39.2x |
-| Rust (all cores) -> NumPy array |      23.9 |                    487.8x |
+| Version                                     | Time (ms) | Speedup (vs. pure Python) |
+| :------------------------------------------ | --------: | ------------------------: |
+| Pure Python                                 |   12873.6 |                      1.0x |
+| NumPy                                       |    5072.5 |                      2.5x |
+| Rust (1 core) -> Python lists               |     306.5 |                     42.0x |
+| Rust (1 core) -> NumPy array                |     298.2 |                     43.2x |
+| Rust (all cores) -> NumPy array             |      24.9 |                    517.7x |
+| Rust (all cores) + shortcut -> NumPy array  |       3.3 |                   3959.5x |
 
 The times change a little from run to run, and more on other computers or on battery.
 
 The NumPy version is slower than it could be: in each step it creates about ten temporary arrays as large as the image, and writing them to memory and reading them back takes most of its time.
 
-The two "1 core" Rust rows do the same computation. Returning a NumPy array saves the time for building 768 Python lists: about 3 ms with `max_iter = 100` and about 6 ms with `max_iter = 1000`. The difference grows because Python reuses ready-made objects for the numbers -5 to 256; with `max_iter = 1000`, larger counts need new objects.
+The two "1 core" Rust rows do the same computation. Returning a NumPy array saves the time for building 768 Python lists: about 3.5 ms with `max_iter = 100` and about 8 ms with `max_iter = 1000`. The difference grows because Python reuses ready-made objects for the numbers -5 to 256; with `max_iter = 1000`, larger counts need new objects.
 
 On all cores, Rust is 11 to 12 times faster than on one core. The 16 threads run on 8 cores, so two threads share each core, and with all cores busy each core runs at a lower clock speed.
+
+The last row uses the shortcut from "How it works": points inside the main cardioid or the period-2 bulb skip the loop. It is the only row that does less work than the others, so its speedup comes from a faster method, not from a faster language. On all cores, the shortcut makes Rust 2.9 times faster with `max_iter = 100` (3.2 ms to 1.1 ms) and 7.5 times faster with `max_iter = 1000` (24.9 ms to 3.3 ms). The gain grows with `max_iter`, because each skipped point would need `max_iter` steps. The remaining time is mostly points of the set outside the two shapes, and points near the edge of the set, which need many steps before they escape.
 
 ## Python functions
 
 - `mandel_rs.step(zx, zy, cx, cy)`: one step of the rule. Returns the new `z` as a tuple `(zx, zy)`.
 - `mandel_rs.escape_count(cx, cy, max_iter)`: the escape count for the point `c = cx + cy*i`.
+- `mandel_rs.escape_count_fast(cx, cy, max_iter)`: the same count as escape_count, but returns max_iter at once for points inside the main cardioid or the period-2 bulb.
+- `mandel_rs.in_cardioid_or_bulb(cx, cy)`: True if the point is inside the main cardioid or the period-2 bulb. These points are in the set.
 - `mandel_rs.row_counts(n_cols, x_min, x_max, cy, max_iter)`: the escape counts for one row of `n_cols` pixels, from left to right, as a list.
 - `mandel_rs.image_counts(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the escape counts for the whole image, as a list of `n_rows` rows (top row first). Each row is a list of `n_cols` counts.
 - `mandel_rs.image_counts_array(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same counts as `image_counts`, as a NumPy array of shape `(n_rows, n_cols)` with type `uint32`. Faster, because Rust doesn't build a Python list for each row.
 - `mandel_rs.image_counts_parallel(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same NumPy array as `image_counts_array`, but the rows are computed in parallel on all CPU cores (Rust library rayon).
+- `mandel_rs.image_counts_fast(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same NumPy array as image_counts_parallel, with escape_count_fast for each pixel. `scripts/draw.py` uses this one.
 
 ## Scripts
 
