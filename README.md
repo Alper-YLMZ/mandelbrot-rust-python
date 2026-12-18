@@ -58,14 +58,15 @@ python3 scripts/draw.py
 
 This writes `output/mandelbrot.png`, 800 × 768 pixels. The window is the part of the plane that the image shows. The number of rows follows from the window, so that one pixel covers the same distance left-right and up-down.
 
-| Option               | Default                 | Description                                            |
-| :------------------- | :---------------------- | :----------------------------------------------------- |
-| `--max-iter`         | `100`                   | Maximum iterations before a point is considered in-set |
-| `--n-cols`           | `800`                   | Image width in pixels                                  |
-| `--x-min`, `--x-max` | `-2.0`, `0.5`           | Horizontal bounds of the complex plane                 |
-| `--y-min`, `--y-max` | `-1.2`, `1.2`           | Vertical bounds of the complex plane                   |
-| `--output`           | `output/mandelbrot.png` | Output PNG file path                                   |
-| `--cmap`             | `magma`                 | Matplotlib colormap name, e.g. `viridis` or `twilight` |
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--max-iter` | `100` | Maximum iterations before a point is considered in-set |
+| `--n-cols` | `800` | Image width in pixels |
+| `--x-min`, `--x-max` | `-2.0`, `0.5` | Horizontal bounds of the complex plane |
+| `--y-min`, `--y-max` | `-1.2`, `1.2` | Vertical bounds of the complex plane |
+| `--output` | `output/mandelbrot.png` | Output PNG file path |
+| `--cmap` | `magma` | Matplotlib colormap name, e.g. `viridis` or `twilight` |
+| `--method` | `fast` | Rust function that computes the counts: `lists`, `array`, `parallel` or `fast` |
 
 Example: a zoom into "seahorse valley".
 
