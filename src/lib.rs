@@ -137,4 +137,17 @@ mod mandel_rs {
         // give the table to Python as a NumPy array; the numbers are not copied
         table.into_pyarray(py)
     }
+
+    /// True if c = cx + cy*i is inside the main cardioid or the period-2 bulb
+    /// These points are in the Mandelbrot set, so their escape count is max_iter
+    #[pyfunction]
+    fn in_cardioid_or_bulb(cx: f64, cy: f64) -> bool {
+        // main cardioid: q * (q + x) <= cy*cy / 4, with x = cx - 1/4 and q = x*x + cy*cy
+        let x = cx - 0.25;
+        let q = x * x + cy * cy;
+        let in_cardioid = q * (q + x) <= cy * cy * 0.25;
+        // period-2 bulb: circle with center -1 and radius 1/4 (1/4 squared = 1/16)
+        let in_bulb = (cx + 1.0) * (cx + 1.0) + cy * cy <= 0.0625;
+        in_cardioid || in_bulb
+    }
 }

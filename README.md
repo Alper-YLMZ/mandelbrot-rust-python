@@ -1,4 +1,5 @@
 # mandelbrot-rust-python
+
 [![CI](https://github.com/nimodb/mandelbrot-rust-python/actions/workflows/ci.yml/badge.svg)](https://github.com/nimodb/mandelbrot-rust-python/actions/workflows/ci.yml)
 
 ![The Mandelbrot set, drawn with the default settings](docs/mandelbrot.png)

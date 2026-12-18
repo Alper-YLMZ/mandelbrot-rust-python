@@ -96,3 +96,20 @@ WINDOWS = {
 def test_same_counts_as_rust_array(image_func, args):
     expected = mandel_rs.image_counts_array(*args)
     assert np.array_equal(image_func(*args), expected)
+
+
+@pytest.mark.parametrize(
+    "cx, cy, expected",
+    [
+        (0.0, 0.0, True),  # c = 0: center of cardioid
+        (-1.0, 0.0, True),  # c = -1: center of bulb
+        (-0.75, 0.0, True),  # c = -0.75: where cardioid and bulb touch
+        (0.25, 0.0, True),  # c = 0.25: point of cardioid on right side
+        (0.3, 0.0, False),  # c = 0.3: just right of it, outside set
+        (1.0, 0.0, False),  # c = 1: outside set
+        (0.0, 1.0, False),  # c = i: in set, but in neither shape
+        (-1.75, 0.0, False),  # c = -1.75: small left copy: in set, neither shape
+    ],
+)
+def test_in_cardioid_or_bulb(cx, cy, expected):
+    assert mandel_rs.in_cardioid_or_bulb(cx, cy) == expected
