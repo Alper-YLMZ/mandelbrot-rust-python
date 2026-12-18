@@ -45,8 +45,9 @@ EXPECTED_4X3 = [
         mandel_rs.image_counts,
         mandel_rs.image_counts_array,
         mandel_rs.image_counts_parallel,
+        mandel_rs.image_counts_fast,
     ],
-    ids=["lists", "array", "parallel"],
+    ids=["lists", "array", "parallel", "fast"],
 )
 def test_image_4x3(image_func):
     counts = image_func(4, 3, -2.0, 0.5, -1.2, 1.2, 100)
@@ -58,8 +59,9 @@ def test_image_4x3(image_func):
     [
         mandel_rs.image_counts_array,
         mandel_rs.image_counts_parallel,
+        mandel_rs.image_counts_fast,
     ],
-    ids=["array", "parallel"],
+    ids=["array", "parallel", "fast"],
 )
 def test_array_shape_and_type(image_func):
     counts = image_func(4, 3, -2.0, 0.5, -1.2, 1.2, 100)
@@ -71,6 +73,7 @@ def test_array_shape_and_type(image_func):
 VERSIONS = {
     "rust_lists": mandel_rs.image_counts,
     "rust_parallel": mandel_rs.image_counts_parallel,
+    "rust_fast": mandel_rs.image_counts_fast,
     "pure_python": mandel_py.image_counts,
     "numpy": mandel_np.image_counts,
 }
