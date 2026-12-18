@@ -35,18 +35,41 @@ mod mandel_rs {
         n
     }
 
+    /// True if c = cx + cy*i is inside the main cardioid or the period-2 bulb
+    /// These points are in the Mandelbrot set, so their escape count is max_iter
+    #[pyfunction]
+    fn escape_count_fast(cx: f64, cy: f64, max_iter: u32) -> u32 {
+        if in_cardioid_or_bulb(cx, cy) {
+            return max_iter;
+        }
+        escape_count(cx, cy, max_iter)
+    }
+
     /// Escape counts for one row of pixels at height cy.
     /// The row covers x_min..x_max and has `n_cols` pixels.
     /// Returns one count per pixel, from left to right.
     #[pyfunction]
     fn row_counts(n_cols: usize, x_min: f64, x_max: f64, cy: f64, max_iter: u32) -> Vec<u32> {
+        row_counts_with(escape_count, n_cols, x_min, x_max, cy, max_iter)
+    }
+
+    /// Escape counts for one row of n_cols pixels at height cy.
+    /// `count` is the function for one point: escape_count or escape_count_fast.
+    fn row_counts_with(
+        count: fn(f64, f64, u32) -> u32,
+        n_cols: usize,
+        x_min: f64,
+        x_max: f64,
+        cy: f64,
+        max_iter: u32,
+    ) -> Vec<u32> {
         // width of one pixel on the plane
         let dx = (x_max - x_min) / n_cols as f64;
         let mut counts = Vec::with_capacity(n_cols);
         for col in 0..n_cols {
             // + 0.5: the middle of each pixel
             let cx = x_min + ((col as f64 + 0.5) * dx);
-            counts.push(escape_count(cx, cy, max_iter));
+            counts.push(count(cx, cy, max_iter));
         }
         counts
     }
@@ -149,14 +172,5 @@ mod mandel_rs {
         // period-2 bulb: circle with center -1 and radius 1/4 (1/4 squared = 1/16)
         let in_bulb = (cx + 1.0) * (cx + 1.0) + cy * cy <= 0.0625;
         in_cardioid || in_bulb
-    }
-    /// True if c = cx + cy*i is inside the main cardioid or the period-2 bulb
-    /// These points are in the Mandelbrot set, so their escape count is max_iter
-    #[pyfunction]
-    fn escape_count_fast(cx: f64, cy: f64, max_iter: u32) -> u32 {
-        if in_cardioid_or_bulb(cx, cy) {
-            return max_iter;
-        }
-        escape_count(cx, cy, max_iter)
     }
 }
