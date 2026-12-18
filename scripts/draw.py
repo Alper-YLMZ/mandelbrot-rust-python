@@ -18,9 +18,15 @@ parser.add_argument("--x-max", type=float, default=0.5, help="right edge of the 
 parser.add_argument("--y-min", type=float, default=-1.2, help="bottom edge of the window")
 parser.add_argument("--y-max", type=float, default=1.2, help="top edge of the window")
 parser.add_argument("--output", type=Path, default=Path("output/mandelbrot.png"), help="PNG file to write")
+parser.add_argument("--cmap", default="magma", help="matplotlib colormap name, for example viridis or twilight")
 args = parser.parse_args()
 if args.x_min >= args.x_max or args.y_min >= args.y_max:
     parser.error("x-min must be smaller than x-max, and y-min smaller than y-max")
+if args.cmap not in matplotlib.colormaps:
+    parser.error(
+        f"unknown colormap {args.cmap!r}: not a matplotlib colormap "
+        "(examples: magma, viridis, twilight)"
+    )
 
 
 # same scale left-right and up-down, so the picture is not stretched
@@ -49,7 +55,7 @@ args.output.parent.mkdir(parents=True, exist_ok=True)
 
 inside = image == args.max_iter
 colored = np.ma.masked_where(inside, np.log(image))
-cmap = matplotlib.colormaps["magma"].with_extremes(bad="black")
+cmap = matplotlib.colormaps[args.cmap].with_extremes(bad="black")
 # vmin=-1.0: the color scale starts below log(1) = 0, so count 1 is dark
 # purple and not black (black is only for points inside the set)
 plt.imsave(args.output, colored, cmap=cmap, vmin=-1.0)

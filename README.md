@@ -61,6 +61,7 @@ This writes `output/mandelbrot.png`, 800 × 768 pixels. The window is the part o
 | `--x-min`, `--x-max` | `-2.0`, `0.5`           | Horizontal bounds of the complex plane                 |
 | `--y-min`, `--y-max` | `-1.2`, `1.2`           | Vertical bounds of the complex plane                   |
 | `--output`           | `output/mandelbrot.png` | Output PNG file path                                   |
+| `--cmap`             | `magma`                 | Matplotlib colormap name, e.g. `viridis` or `twilight` |
 
 Example: a zoom into "seahorse valley".
 
@@ -87,7 +88,7 @@ Each row of the image covers the plane from `x_min` to `x_max`. One pixel is `dx
 
 The image has `n_rows` rows and covers the plane from `y_min` (bottom) to `y_max` (top). One row is `dy = (y_max - y_min) / n_rows` high. Row number `row` (0 is the top row) uses the height of its middle: `cy = y_max - (row + 0.5) * dy`.
 
-`scripts/draw.py` colors the image with the matplotlib colormap "magma". Points inside the set are black. For the other points the color comes from `log(escape count)`: most points escape after only a few steps, and the log spreads these small counts over a larger part of the colormap.
+`scripts/draw.py` colors the image with the matplotlib colormap "magma" by default; `--cmap` chooses another one. Points inside the set are black. For the other points the color comes from `log(escape count)`: most points escape after only a few steps, and the log spreads these small counts over a larger part of the colormap.
 
 ## Speed results
 
