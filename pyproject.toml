@@ -5,6 +5,7 @@ build-backend = "maturin"
 [project]
 name = "mandel_rs"
 requires-python = ">=3.8"
+dependencies=["numpy"]
 classifiers = [
     "Programming Language :: Rust",
     "Programming Language :: Python :: Implementation :: CPython",
@@ -15,3 +16,6 @@ dynamic = ["version"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["scripts"]
+
+[dependency-groups]
+dev=["pytest","matplotlib","ruff"]

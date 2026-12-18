@@ -1,4 +1,5 @@
 # mandelbrot-rust-python
+[![CI](https://github.com/nimodb/mandelbrot-rust-python/actions/workflows/ci.yml/badge.svg)](https://github.com/nimodb/mandelbrot-rust-python/actions/workflows/ci.yml)
 
 ![The Mandelbrot set, drawn with the default settings](docs/mandelbrot.png)
 
@@ -23,7 +24,8 @@ git clone https://github.com/nimodb/mandelbrot-rust-python.git
 cd mandelbrot-rust-python
 python3 -m venv .venv
 source .venv/bin/activate
-pip install maturin numpy matplotlib
+pip install maturin
+pip install --group dev
 maturin develop --release
 ```
 
@@ -40,9 +42,10 @@ This prints `(2.0, 0.0)`.
 ## Tests
 
 ```bash
-pip install pytest
 pytest
 ```
+
+Github Actions runs the tests on every pull request and every push to `main`, on a fresh Ubuntu machine (see `.github/workflows/ci.yml`).
 
 The tests are in `tests/`. They check the Rust functions against values computed by hand, and check that all five versions (Rust with lists, NumPy array and all cores, pure Python, NumPy) give the same counts.
 
@@ -152,17 +155,18 @@ On all cores, Rust is 11 to 12 times faster than on one core. The 16 threads run
 ## Project layout
 
 ```text
-Cargo.toml           Rust package settings and dependencies
-Cargo.lock           exact versions of the Rust dependencies
-pyproject.toml       build settings for maturin and pip
-src/lib.rs           Rust code of the Python module mandel_rs
-scripts/draw.py      draws the image as PNG (see "Run")
-scripts/*_demo.py    small demos of the functions in mandel_rs
-scripts/mandel_py.py pure Python version of the computation
-scripts/mandel_np.py NumPy version of the computation
-scripts/benchmark.py measures the speed of the three versions
-docs/                images for this README
-LICENSE              MIT license text
+Cargo.toml                Rust package settings and dependencies
+Cargo.lock                exact versions of the Rust dependencies
+pyproject.toml            build settings for maturin and pip
+src/lib.rs                Rust code of the Python module mandel_rs
+scripts/draw.py           draws the image as PNG (see "Run")
+scripts/*_demo.py         small demos of the functions in mandel_rs
+scripts/mandel_py.py      pure Python version of the computation
+scripts/mandel_np.py      NumPy version of the computation
+scripts/benchmark.py      measures the speed of the three versions
+docs/                     images for this README
+LICENSE                   MIT license text
+.github/workflows/ci.yml  CI: builds the module and runs the tests on GitHub
 ```
 
 ## License
