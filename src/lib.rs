@@ -150,4 +150,13 @@ mod mandel_rs {
         let in_bulb = (cx + 1.0) * (cx + 1.0) + cy * cy <= 0.0625;
         in_cardioid || in_bulb
     }
+    /// True if c = cx + cy*i is inside the main cardioid or the period-2 bulb
+    /// These points are in the Mandelbrot set, so their escape count is max_iter
+    #[pyfunction]
+    fn escape_count_fast(cx: f64, cy: f64, max_iter: u32) -> u32 {
+        if in_cardioid_or_bulb(cx, cy) {
+            return max_iter;
+        }
+        escape_count(cx, cy, max_iter)
+    }
 }
