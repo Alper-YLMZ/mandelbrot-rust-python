@@ -157,6 +157,8 @@ The last row uses the shortcut from "How it works": points inside the main cardi
 - `mandel_rs.image_counts_parallel(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same NumPy array as `image_counts_array`, but the rows are computed in parallel on all CPU cores (Rust library rayon).
 - `mandel_rs.image_counts_fast(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same NumPy array as image_counts_parallel, with escape_count_fast for each pixel. `scripts/draw.py` uses this one.
 
+The four image functions (`image_counts`, `image_counts_array`, `image_counts_parallel`, `image_counts_fast`) release Python's GIL while they compute, so other Python threads can run at the same time.
+
 ## Scripts
 
 - `scripts/step_demo.py`: prints the first four steps of the rule for `c = 1` and `c = i`.
@@ -169,6 +171,7 @@ The last row uses the shortcut from "How it works": points inside the main cardi
 - `scripts/mandel_py.py`: the same computation in pure Python, for the speed comparison. Run it directly to check that it gives the same counts as the Rust module.
 - `scripts/mandel_np.py`: the same computation with NumPy, for the speed comparison. Each step works on all pixels at once. Run it directly to check that it gives the same counts as the Rust module.
 - `scripts/benchmark.py`: measures the time of the Rust, NumPy and pure Python versions for the same image and prints a table. Options: `--n-cols`, `--max-iter`, `--repeats` (see `--help`).
+- `scripts/gil_demo.py`: measures one call of `image_counts_array`, two calls one after the other, and two calls in two threads. Because the Rust functions release the GIL, the two threads take about as long as one call.
 
 ## Project layout
 
