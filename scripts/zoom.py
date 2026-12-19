@@ -1,0 +1,49 @@
+"""Shows the Mandelbrot set in a window"""
+
+import matplotlib.pyplot as plt
+
+import coloring
+import mandel_rs
+
+# image size in pixels: window on the plane always keeps this shape
+N_COLS = 800
+N_ROWS = 768
+# whole set: (x_min, x_max, y_min ,y_max), 2.5 wide and 2.4 high like the image
+START_WINDOW = (-2.0, 0.5, -1.2, 1.2)
+START_MAX_ITER = 100
+
+
+class ZoomViewer:
+    def __init__(self):
+        self.fig, self.ax = plt.subplots(figsize=(8, 7.68))
+        self.picture = None
+        self.show(START_WINDOW, START_MAX_ITER)
+
+    def show(self, window, max_iter):
+        """computes the image for window = (x_min, x_max, y_min, y_max) and shows it."""
+        x_min, x_max, y_min, y_max = window
+        counts = mandel_rs.image_counts_fast(
+            N_COLS, N_ROWS, x_min, x_max, y_min, y_max, max_iter
+        )
+        rgba = coloring.to_rgba(counts, max_iter)
+        if self.picture == None:
+            # first image: create it; extent puts plane's numbers on the axes
+            self.picture = self.ax.imshow(rgba, extent=(x_min, x_max, y_min, y_max))
+        else:
+            # later images: replace the pixels and the numbers of the old one
+            self.picture.set_data(rgba)
+            self.picture.set_extent((x_min, x_max, y_min, y_max))
+        self.ax.set_xlim(x_min, x_max)
+        self.ax.set_ylim(y_min, y_max)
+        self.ax.set_title(
+            f"x: {x_min:.6g} .. {x_max:.6g}   y: {y_min:.6g} .. {y_max:.6g}   max_iter = {max_iter}"
+        )
+        self.window = window
+        self.max_iter = max_iter
+        # ask matplotlib to redraw window when it has time
+        self.fig.canvas.draw_idle()
+
+
+if __name__ == "__main__":
+    viewer = ZoomViewer()
+    plt.show()
