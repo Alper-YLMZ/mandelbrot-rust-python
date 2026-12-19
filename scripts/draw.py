@@ -1,6 +1,7 @@
 import argparse
 import numpy as np
 import mandel_rs
+import coloring
 import matplotlib
 import matplotlib.pyplot as plt
 from pathlib import Path
@@ -81,10 +82,7 @@ print(image.shape, image.dtype, image.min(), image.max())
 # create the folder output/ if it doesn't exist yet
 args.output.parent.mkdir(parents=True, exist_ok=True)
 
-inside = image == args.max_iter
-colored = np.ma.masked_where(inside, np.log(image))
-cmap = matplotlib.colormaps[args.cmap].with_extremes(bad="black")
-# vmin=-1.0: the color scale starts below log(1) = 0, so count 1 is dark
-# purple and not black (black is only for points inside the set)
-plt.imsave(args.output, colored, cmap=cmap, vmin=-1.0)
+rgba = coloring.to_rgba(image, args.max_iter, args.cmap)
+plt.imsave(args.output, rgba)
+
 print("saved", args.output)
