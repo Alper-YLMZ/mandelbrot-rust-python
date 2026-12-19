@@ -34,6 +34,6 @@ for thread in threads:
     thread.join()
 t_threads = time.perf_counter() - start
 
-print(f"one call                    {t_one * 1000:7.1f} ms")
+print(f"one call:                   {t_one * 1000:7.1f} ms")
 print(f"two calls, one after other: {t_sequential * 1000:7.1f} ms")
-print(f"two calls in two threads,   {t_threads * 1000:7.1f} ms")
+print(f"two calls in two threads:   {t_threads * 1000:7.1f} ms")
