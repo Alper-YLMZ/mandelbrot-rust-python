@@ -1,6 +1,8 @@
 """Shows the Mandelbrot set in a window"""
 
 import matplotlib.pyplot as plt
+from matplotlib.backend_bases import MouseEvent
+from matplotlib.widgets import RectangleSelector
 
 import coloring
 import mandel_rs
@@ -14,10 +16,22 @@ START_MAX_ITER = 100
 
 
 class ZoomViewer:
+    """A matplotlib window that shows one part of the plane."""
+
     def __init__(self):
         self.fig, self.ax = plt.subplots(figsize=(8, 7.68))
         self.picture = None
         self.show(START_WINDOW, START_MAX_ITER)
+        # draw a rectangle with left mouse button to zoom into it
+        self.selector = RectangleSelector(
+            self.ax,
+            self.on_select,
+            button=[1],
+            minspanx=5,
+            minspany=5,
+            spancoords="pixels",
+            useblit=True,
+        )
 
     def show(self, window, max_iter):
         """computes the image for window = (x_min, x_max, y_min, y_max) and shows it."""
@@ -26,7 +40,7 @@ class ZoomViewer:
             N_COLS, N_ROWS, x_min, x_max, y_min, y_max, max_iter
         )
         rgba = coloring.to_rgba(counts, max_iter)
-        if self.picture == None:
+        if self.picture is None:
             # first image: create it; extent puts plane's numbers on the axes
             self.picture = self.ax.imshow(rgba, extent=(x_min, x_max, y_min, y_max))
         else:
@@ -42,6 +56,16 @@ class ZoomViewer:
         self.max_iter = max_iter
         # ask matplotlib to redraw window when it has time
         self.fig.canvas.draw_idle()
+
+    def on_select(self, press: MouseEvent, release: MouseEvent):
+        """called by the RectangleSelector when mouse button is released"""
+        if None in (press.xdata, press.ydata, release.xdata, release.ydata):
+            return
+        # rectangle can be drawn in any direction, so sort the corners
+        x_min, x_max = sorted((press.xdata, release.xdata))
+        y_min, y_max = sorted((press.ydata, release.ydata))
+        window = x_min, x_max, y_min, y_max
+        self.show(window, self.max_iter)
 
 
 if __name__ == "__main__":
