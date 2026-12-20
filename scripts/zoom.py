@@ -2,7 +2,7 @@
 
 import math
 import matplotlib.pyplot as plt
-from matplotlib.backend_bases import MouseEvent
+from matplotlib.backend_bases import MouseEvent, KeyEvent
 from matplotlib.widgets import RectangleSelector
 
 import coloring
@@ -27,7 +27,11 @@ class ZoomViewer:
     def __init__(self):
         self.fig, self.ax = plt.subplots(figsize=(8, 7.68))
         self.picture = None
-        self.show(START_WINDOW, START_MAX_ITER)
+        # for "back" key
+        self.history = []
+        self.display(
+            compute_rgba(START_WINDOW, START_MAX_ITER), START_WINDOW, START_MAX_ITER
+        )
         # draw a rectangle with left mouse button to zoom into it
         self.selector = RectangleSelector(
             self.ax,
@@ -38,14 +42,18 @@ class ZoomViewer:
             spancoords="pixels",
             useblit=True,
         )
+        # key "b" goes back to perv view
+        self.fig.canvas.mpl_connect("key_press_event", self.on_key)
 
-    def show(self, window, max_iter):
-        """computes the image for window = (x_min, x_max, y_min, y_max) and shows it."""
+    def on_key(self, event: KeyEvent):
+        """called my matplotlib for every key press in window"""
+        if event.key == "b" and self.history:
+            rgba, window, max_iter = self.history.pop()
+            self.display(rgba, window, max_iter)
+
+    def display(self, rgba, window, max_iter):
+        """Shows image rgba for window = (x_min, x_max, y_min, y_max)."""
         x_min, x_max, y_min, y_max = window
-        counts = mandel_rs.image_counts_fast(
-            N_COLS, N_ROWS, x_min, x_max, y_min, y_max, max_iter
-        )
-        rgba = coloring.to_rgba(counts, max_iter)
         if self.picture is None:
             # first image: create it; extent puts plane's numbers on the axes
             self.picture = self.ax.imshow(rgba, extent=(x_min, x_max, y_min, y_max))
@@ -60,6 +68,7 @@ class ZoomViewer:
         )
         self.window = window
         self.max_iter = max_iter
+        self.rgba = rgba
         # ask matplotlib to redraw window when it has time
         self.fig.canvas.draw_idle()
 
@@ -91,8 +100,18 @@ class ZoomViewer:
         # deeper zoom needs more steps: 100 more for each zoom factor of 10
         zoom = (START_WINDOW[1] - START_WINDOW[0]) / width
         max_iter = round(START_MAX_ITER * (1 + math.log10(zoom)))
-        self.show(window, max_iter)
-        self.show(window, self.max_iter)
+        # remember current view, then show the new one
+        self.history.append((self.rgba, self.window, self.max_iter))
+        self.display(compute_rgba(window, max_iter), window, max_iter)
+
+
+def compute_rgba(window, max_iter):
+    """computes the image for window = (x_min, x_max, y_min, y_max) and shows it."""
+    x_min, x_max, y_min, y_max = window
+    counts = mandel_rs.image_counts_fast(
+        N_COLS, N_ROWS, x_min, x_max, y_min, y_max, max_iter
+    )
+    return coloring.to_rgba(counts, max_iter)
 
 
 if __name__ == "__main__":
