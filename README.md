@@ -190,6 +190,10 @@ LICENSE                   MIT license text
 .github/workflows/ci.yml  CI: builds the module and runs the tests on GitHub
 ```
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
