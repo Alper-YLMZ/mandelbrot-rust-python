@@ -1,11 +1,10 @@
 """Test for the Rust module mandel_rs"""
 
+import mandel_np
+import mandel_py
+import mandel_rs
 import numpy as np
 import pytest
-
-import mandel_np
-import mandel_rs
-import mandel_py
 
 
 # z=0, c=1: one step gives z=0*0+1=1
