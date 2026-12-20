@@ -1,11 +1,11 @@
 import argparse
-import numpy as np
-import mandel_rs
-import coloring
-import matplotlib
-import matplotlib.pyplot as plt
 from pathlib import Path
 
+import coloring
+import mandel_rs
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
 
 # Rust functions that compute the escape counts; all give the same counts
 METHODS = {

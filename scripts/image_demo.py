@@ -1,6 +1,5 @@
 import mandel_rs
 
-
 MAX_ITER = 100
 N_COLS = 80
 N_ROWS = 40

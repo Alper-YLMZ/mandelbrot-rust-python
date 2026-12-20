@@ -1,11 +1,12 @@
 """Measures the time of the Rust, NumPy and pure Python versions."""
 
 import argparse
-import time
 import os
-import mandel_rs
+import time
+
 import mandel_np
 import mandel_py
+import mandel_rs
 
 
 def best_time(func, func_args, repeats):
@@ -23,10 +24,18 @@ parser = argparse.ArgumentParser(
     formatter_class=argparse.ArgumentDefaultsHelpFormatter,
 )
 parser.add_argument("--n-cols", type=int, default=800, help="image width in pixels")
-parser.add_argument("--max-iter", type=int, default=100,
-                    help="steps before a point counts as inside the set")
-parser.add_argument("--repeats", type=int, default=5,
-                    help="runs for Rust and NumPy; the shortest time counts")
+parser.add_argument(
+    "--max-iter",
+    type=int,
+    default=100,
+    help="steps before a point counts as inside the set",
+)
+parser.add_argument(
+    "--repeats",
+    type=int,
+    default=5,
+    help="runs for Rust and NumPy; the shortest time counts",
+)
 args = parser.parse_args()
 
 # the whole set, as in draw.py
