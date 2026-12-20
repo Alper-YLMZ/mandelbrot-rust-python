@@ -1,6 +1,7 @@
 """Shows the Mandelbrot set in a window"""
 
 import math
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import coloring
@@ -65,15 +66,16 @@ class ZoomViewer:
             return
         future, window, max_iter = self.pending
         self.pending = None
-        self.display(future.result(), window, max_iter)
+        rgba, elapsed = future.result()
+        self.display(rgba, window, max_iter, elapsed)
 
     def on_key(self, event: KeyEvent):
         """called my matplotlib for every key press in window"""
         if event.key == "b" and self.history and self.pending is None:
-            rgba, window, max_iter = self.history.pop()
-            self.display(rgba, window, max_iter)
+            rgba, window, max_iter, elapsed = self.history.pop()
+            self.display(rgba, window, max_iter, elapsed)
 
-    def display(self, rgba, window, max_iter):
+    def display(self, rgba, window, max_iter, elapsed):
         """Shows image rgba for window = (x_min, x_max, y_min, y_max)."""
         x_min, x_max, y_min, y_max = window
         if self.picture is None:
@@ -85,12 +87,15 @@ class ZoomViewer:
             self.picture.set_extent((x_min, x_max, y_min, y_max))
         self.ax.set_xlim(x_min, x_max)
         self.ax.set_ylim(y_min, y_max)
+        elapsed_ms = elapsed * 1000
         self.ax.set_title(
-            f"x: {x_min:.6g} .. {x_max:.6g}   y: {y_min:.6g} .. {y_max:.6g}   max_iter = {max_iter}"
+            f"x: {x_min:.6g} .. {x_max:.6g}   y: {y_min:.6g} .. {y_max:.6g}"
+            f"   max_iter = {max_iter}, {elapsed_ms:.0f} ms"
         )
         self.window = window
         self.max_iter = max_iter
         self.rgba = rgba
+        self.elapsed = elapsed
         # ask matplotlib to redraw window when it has time
         self.fig.canvas.draw_idle()
 
@@ -125,17 +130,19 @@ class ZoomViewer:
         zoom = (START_WINDOW[1] - START_WINDOW[0]) / width
         max_iter = round(START_MAX_ITER * (1 + math.log10(zoom)))
         # remember current view, then show the new one
-        self.history.append((self.rgba, self.window, self.max_iter))
+        self.history.append((self.rgba, self.window, self.max_iter, self.elapsed))
         self.request(window, max_iter)
 
 
 def compute_rgba(window, max_iter):
     """Computes the colored image for window = (x_min, x_max, y_min, y_max)."""
+    start = time.perf_counter()
     x_min, x_max, y_min, y_max = window
     counts = mandel_rs.image_counts_fast(
         N_COLS, N_ROWS, x_min, x_max, y_min, y_max, max_iter
     )
-    return coloring.to_rgba(counts, max_iter)
+    rgba = coloring.to_rgba(counts, max_iter)
+    return rgba, time.perf_counter() - start
 
 
 if __name__ == "__main__":
