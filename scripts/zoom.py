@@ -1,5 +1,6 @@
 """Shows the Mandelbrot set in a window"""
 
+import math
 import matplotlib.pyplot as plt
 from matplotlib.backend_bases import MouseEvent
 from matplotlib.widgets import RectangleSelector
@@ -13,6 +14,11 @@ N_ROWS = 768
 # whole set: (x_min, x_max, y_min ,y_max), 2.5 wide and 2.4 high like the image
 START_WINDOW = (-2.0, 0.5, -1.2, 1.2)
 START_MAX_ITER = 100
+# height / width of the window on the plane, the same as of the image
+ASPECT = N_ROWS / N_COLS
+# f64 has about 16 significant digits: below this width, neighboring pixels
+# get the same cx, and image turns into blocks
+MIN_WIDTH = 1e-12
 
 
 class ZoomViewer:
@@ -65,6 +71,27 @@ class ZoomViewer:
         x_min, x_max = sorted((press.xdata, release.xdata))
         y_min, y_max = sorted((press.ydata, release.ydata))
         window = x_min, x_max, y_min, y_max
+        # keep the center of the rectangle, and make it wider or higher (never smaller) until it has the shape of the image,
+        # so pixels stay square
+        center_x = (x_min + x_max) / 2
+        center_y = (y_min + y_max) / 2
+        width = max(x_max - x_min, (y_max - y_min) / ASPECT)
+        height = width * ASPECT
+        if width < MIN_WIDTH:
+            print(
+                f"can't zoom deeper: the window would be {width:.3g} wide, below f64 precision"
+            )
+            return
+        window = (
+            center_x - width / 2,
+            center_x + width / 2,
+            center_y - height / 2,
+            center_y + height / 2,
+        )
+        # deeper zoom needs more steps: 100 more for each zoom factor of 10
+        zoom = (START_WINDOW[1] - START_WINDOW[0]) / width
+        max_iter = round(START_MAX_ITER * (1 + math.log10(zoom)))
+        self.show(window, max_iter)
         self.show(window, self.max_iter)
 
 
