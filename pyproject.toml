@@ -19,3 +19,7 @@ pythonpath = ["scripts"]
 
 [dependency-groups]
 dev=["pytest","matplotlib","ruff"]
+
+[tool.ruff.lint]
+# also check the order and groups of imports
+extend-select = ["I"]

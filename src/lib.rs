@@ -77,6 +77,7 @@ mod mandel_rs {
     /// Escape counts for the whole image: n_rows rows of n_cols pixels.
     /// The image covers x_min..x_max (left to right) and y_min..y_max (bottom to top).
     /// Returns a list of rows, top row first. Each row is a list of counts.
+    #[allow(clippy::too_many_arguments)]
     #[pyfunction]
     fn image_counts(
         py: Python<'_>,
@@ -104,6 +105,7 @@ mod mandel_rs {
     /// Escape counts for the whole image, as a NumPy array of n_rows x n_cols.
     /// Same values as image_counts, but without building Python lists.
     // 8 arguments: clippy warns above 7, but here each one is needed
+    #[allow(clippy::too_many_arguments)]
     #[pyfunction]
     fn image_counts_array<'py>(
         py: Python<'py>,
@@ -136,6 +138,7 @@ mod mandel_rs {
 
     /// Same as image_counts_array, but the rows are computed in parallel
     /// On all CPU cores (with the Rust library rayon)
+    #[allow(clippy::too_many_arguments)]
     #[pyfunction]
     fn image_counts_parallel<'py>(
         py: Python<'py>,
@@ -171,6 +174,7 @@ mod mandel_rs {
 
     /// Same as image_counts_parallel, but with escape_count_fast: points inside
     /// the main cardioid or period-2 bulb don't run the loop
+    #[allow(clippy::too_many_arguments)]
     #[pyfunction]
     fn image_counts_fast<'py>(
         py: Python<'py>,
