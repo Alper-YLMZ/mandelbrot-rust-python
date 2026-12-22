@@ -26,14 +26,23 @@ jobs:
           python-version: "3.14"
 
       - name: Update Rust
-        run: rustup update stable
+        run: |
+          rustup update stable
+          rustup component add rustfmt clippy
 
-      - name: Build and test
+      - name: Check Rust formatting and lint
+        run: |
+          cargo fmt --check
+          cargo clippy -- -D warnings
+
+      - name: Build, lint, and test
         run: |
           python -m venv .venv
           source .venv/bin/activate
           pip install --upgrade pip
           pip install maturin
           pip install --group dev
+          ruff format --check scripts/ tests/
+          ruff check scripts/ tests/
           maturin develop --release
           pytest -v
